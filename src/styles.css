@@ -1,0 +1,844 @@
+:root {
+  --purple-deep: #241338;
+  --purple-mid: #462869;
+  --lilac-btn: #e0b3ff;
+  --lilac-btn-hover: #d399ff;
+  --lilac-btn-active: #c47ef9;
+  --plum-ink: #1b0e29;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-script: 'Great Vibes', cursive;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  color: var(--plum-ink);
+  background-color: var(--purple-deep);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-shell {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  padding: 0.75rem 0.75rem 3.5rem;
+}
+
+/* Fondo envolvente para escritorio alrededor del lienzo de inicio */
+.page-shell.is-lock-view {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(224, 179, 255, 0.22) 0%, transparent 60%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(121, 86, 168, 0.28) 0px,
+      rgba(121, 86, 168, 0.28) 28px,
+      rgba(248, 240, 255, 0.14) 28px,
+      rgba(248, 240, 255, 0.14) 40px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(86, 54, 128, 0.35) 0px,
+      rgba(86, 54, 128, 0.35) 28px,
+      rgba(232, 210, 255, 0.14) 28px,
+      rgba(232, 210, 255, 0.14) 40px
+    ),
+    #341e4f;
+}
+
+/* Fondo envolvente morado-celeste suave para la vista de carta */
+.page-shell.is-letter-view {
+  padding: 1.5rem 0.75rem 4.5rem;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(212, 232, 255, 0.22) 0%, transparent 52%),
+    radial-gradient(circle at 20% 85%, rgba(196, 155, 245, 0.24) 0%, transparent 48%),
+    linear-gradient(160deg, #211635 0%, #31234d 52%, #1d2642 100%);
+}
+
+/* Snowfall */
+.snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(235, 210, 255, 0.55) 100%);
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift, 16px), 50vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 105vh, 0);
+  }
+}
+
+.stage-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* =========================================================
+   PANTALLA DE INICIO: La imagen real define el tamaño exacto
+   para que NUNCA se recorten los bordes (cuervo, Axell, chibi)
+   ========================================================= */
+.lock-artboard {
+  position: relative;
+  display: inline-block;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 64px rgba(15, 6, 28, 0.62),
+    0 0 0 2px rgba(224, 179, 255, 0.48);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+}
+
+.lock-artboard.is-opening {
+  transform: scale(1.03);
+  opacity: 0;
+}
+
+.lock-bg-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(94vw, 520px);
+  max-height: calc(100dvh - 88px);
+  user-select: none;
+}
+
+/* Teclado y título flotando limpios sobre los cuadros sin caja estrecha que los recorte */
+.lock-overlay {
+  position: absolute;
+  top: 19%;
+  left: 47%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lock-header-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 250, 255, 0.84);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px rgba(49, 21, 79, 0.18);
+  margin-bottom: 0.55rem;
+}
+
+.lock-icon {
+  font-size: clamp(0.78rem, 1.8vw, 0.95rem);
+  line-height: 1;
+}
+
+.lock-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(0.78rem, 2.1vw, 0.98rem);
+  font-weight: 700;
+  font-style: italic;
+  color: #160a22;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+/* Puntos indicadores de la contraseña */
+.pin-dots-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 1.5vw, 10px);
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 250, 255, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 3px 10px rgba(49, 21, 79, 0.14);
+}
+
+.pin-dots-pill.is-shaking,
+.text-lock-form.is-shaking {
+  animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-3px); }
+  20%, 80% { transform: translateX(5px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+
+.pin-dot {
+  width: clamp(7px, 1.5vw, 9px);
+  height: clamp(7px, 1.5vw, 9px);
+  border-radius: 50%;
+  background-color: rgba(74, 34, 114, 0.24);
+  border: 1.5px solid rgba(74, 34, 114, 0.5);
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.pin-dot.is-filled {
+  background-color: #160a22;
+  border-color: #160a22;
+  transform: scale(1.22);
+}
+
+.password-hint-pill {
+  margin: 0.3rem 0 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 250, 255, 0.8);
+  font-size: 0.72rem;
+  color: #5b3880;
+}
+
+.pin-error-slot {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.2rem 0 0.35rem;
+}
+
+.password-error-pill {
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 240, 245, 0.9);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #a31d47;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Teclado numérico estilo círculos lila */
+.keypad {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.4vh, 10px);
+  align-items: center;
+}
+
+.keypad-row {
+  display: flex;
+  gap: clamp(8px, 1.8vw, 13px);
+  align-items: center;
+  justify-content: center;
+}
+
+.keypad-spacer {
+  width: clamp(34px, 6.2vh, 46px);
+  height: clamp(34px, 6.2vh, 46px);
+}
+
+.keypad-btn {
+  width: clamp(34px, 6.2vh, 46px);
+  height: clamp(34px, 6.2vh, 46px);
+  border-radius: 50%;
+  border: none;
+  background: radial-gradient(circle at 35% 30%, #f0d7ff 0%, var(--lilac-btn) 70%);
+  color: #160a22;
+  font-family: var(--font-sans);
+  font-size: clamp(0.88rem, 2vw, 1.05rem);
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(48, 20, 82, 0.32),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.keypad-btn:hover {
+  background: radial-gradient(circle at 35% 30%, #f6e6ff 0%, var(--lilac-btn-hover) 70%);
+  transform: translateY(-1px);
+}
+
+.keypad-btn:active {
+  background: var(--lilac-btn-active);
+  transform: scale(0.93);
+}
+
+.keypad-btn-backspace {
+  background: rgba(240, 212, 255, 0.85);
+  color: #46236b;
+  font-size: clamp(0.78rem, 1.7vw, 0.92rem);
+  box-shadow: 0 3px 10px rgba(48, 20, 82, 0.24);
+  border: 1px solid rgba(168, 114, 219, 0.45);
+}
+
+/* Fallback por si cambia la contraseña a texto */
+.text-lock-form {
+  width: min(230px, 76vw);
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding: 0.68rem 3.8rem 0.68rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(145, 92, 199, 0.55);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--plum-ink);
+  font-size: 0.88rem;
+  font-family: var(--font-sans);
+  outline: none;
+}
+
+.toggle-vis-btn {
+  position: absolute;
+  right: 7px;
+  padding: 0.28rem 0.48rem;
+  border: none;
+  border-radius: 7px;
+  background: rgba(211, 153, 255, 0.38);
+  color: #482170;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.unlock-btn {
+  padding: 0.68rem 1rem;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #b873f5 0%, #8e44c9 100%);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* =========================================================
+   CARTA FINAL (Imagen exacta sin cambiarle nada)
+   ========================================================= */
+.letter-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  animation: letterReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes letterReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.letter-final-frame {
+  display: inline-block;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 26px 68px rgba(8, 2, 18, 0.62),
+    0 0 0 2px rgba(214, 198, 255, 0.48);
+}
+
+.letter-final-img {
+  display: block;
+  width: min(94vw, 660px);
+  height: auto;
+  user-select: none;
+}
+
+/* Modo alternativo por si alguna vez se desactiva usarImagenCartaFinal */
+.letter-artboard {
+  position: relative;
+  width: min(95vw, 640px);
+  aspect-ratio: 729 / 1024;
+  border-radius: 16px;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 26px 68px rgba(8, 2, 18, 0.62),
+    0 0 0 2px rgba(214, 198, 255, 0.45);
+  overflow: hidden;
+}
+
+.letter-scroll-zone {
+  position: absolute;
+  top: 5.5%;
+  left: 23.5%;
+  right: 5.5%;
+  height: 67%;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.letter-illustration-shield {
+  float: left;
+  width: 35%;
+  height: 70%;
+  pointer-events: none;
+}
+
+.letter-header {
+  margin-bottom: clamp(0.4rem, 1.5vw, 0.85rem);
+}
+
+.letter-date {
+  display: inline-block;
+  font-size: clamp(0.58rem, 1.3vw, 0.72rem);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #6b469e;
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.letter-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 3.3vw, 1.95rem);
+  font-weight: 700;
+  color: #241438;
+  line-height: 1.08;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
+
+.letter-body {
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 2.15vw, 1.16rem);
+  line-height: 1.48;
+  color: #221433;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.92);
+}
+
+.letter-salutation {
+  margin: 0 0 clamp(0.45rem, 1.3vw, 0.8rem);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(0.92rem, 2.3vw, 1.24rem);
+  color: #5b3291;
+}
+
+.letter-paragraph {
+  margin: 0 0 clamp(0.5rem, 1.5vw, 0.85rem);
+  font-weight: 500;
+}
+
+.letter-empty {
+  padding: 0.65rem;
+  border: 1px dashed rgba(130, 95, 185, 0.55);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: #4f3670;
+}
+
+.letter-postscript {
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.7rem;
+  border-left: 3px solid #7f53bd;
+  background: rgba(255, 255, 255, 0.68);
+  border-radius: 0 8px 8px 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.8rem, 1.9vw, 1.04rem);
+  font-style: italic;
+  color: #35214d;
+}
+
+.letter-signature-zone {
+  position: absolute;
+  top: 73.5%;
+  left: 23.5%;
+  width: 29.5%;
+  bottom: 12%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.25rem;
+  overflow: hidden;
+}
+
+.letter-farewell {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.75rem, 1.8vw, 1.05rem);
+  font-style: italic;
+  font-weight: 600;
+  color: #4c336b;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+}
+
+.letter-signature {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-script);
+  font-size: clamp(1.25rem, 3.4vw, 2.1rem);
+  color: #5b2e91;
+  line-height: 1.08;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+}
+
+.letter-controls {
+  display: flex;
+  justify-content: center;
+}
+
+.relock-btn {
+  padding: 0.58rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 198, 255, 0.52);
+  background: rgba(33, 20, 56, 0.85);
+  color: #ebd9ff;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color 0.2s ease, transform 0.16s ease;
+}
+
+.relock-btn:hover {
+  background: #5b2e91;
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   REPRODUCTOR DE MÚSICA FLOTANTE Y YOUTUBE OCULTO
+   ========================================================= */
+.yt-hidden-host {
+  position: fixed;
+  width: 200px;
+  height: 200px;
+  bottom: 0;
+  left: 0;
+  opacity: 0.001;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.music-pill {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 25;
+  max-width: calc(100vw - 28px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 179, 255, 0.5);
+  background: rgba(30, 15, 48, 0.88);
+  color: #f3e4ff;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, background-color 0.2s ease;
+}
+
+.music-pill:hover {
+  transform: translateY(-2px);
+  background: rgba(54, 28, 84, 0.96);
+}
+
+.music-pill.is-playing {
+  border-color: rgba(182, 224, 255, 0.65);
+}
+
+.music-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Botón flotante para personalizar */
+.floating-editor-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 25;
+  padding: 0.58rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 179, 255, 0.55);
+  background: rgba(34, 17, 54, 0.9);
+  color: #f0d7ff;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, background-color 0.2s ease;
+}
+
+.floating-editor-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(54, 28, 84, 0.96);
+}
+
+/* Modal del Editor */
+.editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(12, 5, 22, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.editor-panel {
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #211233;
+  border: 1px solid rgba(224, 179, 255, 0.35);
+  border-radius: 16px;
+  padding: 1.5rem;
+  color: #f7efff;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+
+.editor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(224, 179, 255, 0.2);
+}
+
+.editor-kicker {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #dfb2ff;
+}
+
+.editor-header h2 {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(224, 179, 255, 0.3);
+  background: transparent;
+  color: #f7efff;
+  cursor: pointer;
+}
+
+.editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin-top: 1.25rem;
+}
+
+.editor-section h3 {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #dfb2ff;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  font-size: 0.82rem;
+  color: rgba(247, 239, 255, 0.88);
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.field input[type='text'],
+.field input[type='number'],
+.field textarea {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(224, 179, 255, 0.28);
+  background: rgba(15, 7, 25, 0.72);
+  color: #fbf7ff;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  resize: vertical;
+  outline: none;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: #dfb2ff;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+
+.editor-export-box {
+  padding: 0.95rem 1rem;
+  border-radius: 10px;
+  background: rgba(224, 179, 255, 0.09);
+  border: 1px solid rgba(224, 179, 255, 0.24);
+}
+
+.editor-hint {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgba(247, 239, 255, 0.76);
+}
+
+.editor-hint code {
+  color: #dfb2ff;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(224, 179, 255, 0.18);
+}
+
+.editor-actions-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  padding: 0.62rem 1rem;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary {
+  border: none;
+  background: #9c52db;
+  color: #ffffff;
+}
+
+.btn-secondary {
+  border: 1px solid rgba(224, 179, 255, 0.42);
+  background: rgba(224, 179, 255, 0.14);
+  color: #f0d7ff;
+}
+
+.btn-ghost {
+  border: 1px solid rgba(247, 239, 255, 0.22);
+  background: transparent;
+  color: rgba(247, 239, 255, 0.78);
+}
+
+@media (max-width: 640px) {
+  .page-shell {
+    padding: 0.6rem 0.45rem 6rem;
+  }
+
+  .lock-bg-img {
+    max-width: 96vw;
+    max-height: calc(100dvh - 125px);
+  }
+
+  .music-pill {
+    left: 10px;
+    bottom: 52px;
+    max-width: calc(100vw - 20px);
+    font-size: 0.74rem;
+  }
+
+  .floating-editor-btn {
+    right: 10px;
+    bottom: 10px;
+    font-size: 0.74rem;
+  }
+
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
