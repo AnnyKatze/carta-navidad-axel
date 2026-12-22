@@ -375,6 +375,10 @@ export const MusicPlayer = forwardRef(function MusicPlayer({ activeScreen, music
         }}
       />
 
+      <div className="yt-hidden-host" aria-hidden="true">
+        <div ref={ytContainerRef} />
+      </div>
+
       <div className="music-dock">
         <button
           type="button"
@@ -387,26 +391,16 @@ export const MusicPlayer = forwardRef(function MusicPlayer({ activeScreen, music
           </span>
           <span className="music-pill-text">
             {ytError
-              ? 'YouTube bloqueado (usa MP3 o abre en navegador)'
-              : isPlaying
-                ? `${track.titulo} · Sonando`
-                : isPausedByUser
-                  ? `${track.titulo} · Pausada`
-                  : `Activar: ${track.titulo}`}
+              ? 'No se pudo cargar YouTube'
+              : !useLocalAudio && !ytReady
+                ? 'Cargando música...'
+                : isPlaying
+                  ? `${track.titulo} · Sonando`
+                  : isPausedByUser
+                    ? `${track.titulo} · Pausada`
+                    : `Activar: ${track.titulo}`}
           </span>
         </button>
-
-        {/* Visor real visible (>= 200px y opacity: 1) para que iOS/Android permitan audio de YouTube */}
-        {!useLocalAudio ? (
-          <div className={`music-yt-card ${isPlaying ? 'is-minimized-visual' : ''}`}>
-            <div className="music-yt-box">
-              <div ref={ytContainerRef} />
-            </div>
-            {!isPlaying && !ytError ? (
-              <span className="music-yt-tip">Si no suena en celular, toca ▶ en el video</span>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </>
   );

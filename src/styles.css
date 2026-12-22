@@ -557,57 +557,28 @@ body {
 }
 
 /* =========================================================
-   REPRODUCTOR DE MÚSICA COMPATIBLE CON MÓVIL Y ESCRITORIO
+   REPRODUCTOR DE MÚSICA (SIN VENTANA VISIBLE DE YOUTUBE)
    ========================================================= */
+.yt-hidden-host {
+  position: fixed;
+  width: 200px;
+  height: 120px;
+  bottom: 0;
+  left: 0;
+  opacity: 0.01;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
 .music-dock {
   position: fixed;
   left: 14px;
   bottom: 14px;
   z-index: 25;
   display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.music-yt-card {
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 14px;
-  background: rgba(24, 11, 40, 0.9);
-  border: 1px solid rgba(224, 179, 255, 0.42);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
-}
-
-.music-yt-card.is-minimized-visual {
-  padding: 4px;
-  opacity: 0.92;
-}
-
-.music-yt-box {
-  width: 220px;
-  height: 124px;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #120720;
-}
-
-.music-yt-box iframe {
-  display: block;
-  width: 220px;
-  height: 124px;
-  border: 0;
-}
-
-.music-yt-tip {
-  font-size: 0.68rem;
-  color: rgba(243, 228, 255, 0.85);
-  text-align: center;
-  max-width: 220px;
+  align-items: flex-start;
 }
 
 .music-pill {
@@ -863,12 +834,12 @@ body {
 
 @media (max-width: 640px) {
   .page-shell {
-    padding: 0.6rem 0.45rem 2.2rem;
+    padding: 0.6rem 0.45rem 4.2rem;
   }
 
   .lock-bg-img {
     max-width: 96vw;
-    max-height: calc(100dvh - 210px);
+    max-height: calc(100dvh - 135px);
   }
 
   .music-pill {
