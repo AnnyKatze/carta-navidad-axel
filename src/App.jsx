@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { cartaConfig as defaultConfig } from './cartaConfig.js';
 import { Snowfall } from './components/Snowfall.jsx';
 import { EditorModal } from './components/EditorModal.jsx';
@@ -47,6 +47,7 @@ export default function App() {
   const [shake, setShake] = useState(false);
   const [stage, setStage] = useState('locked'); // 'locked' | 'opening' | 'unlocked'
   const [editorOpen, setEditorOpen] = useState(false);
+  const musicRef = useRef(null);
 
   const editorParamEnabled = useMemo(() => {
     if (typeof window === 'undefined') return false;
@@ -77,6 +78,8 @@ export default function App() {
 
   const unlockWithSuccess = useCallback(() => {
     setError('');
+    // Cambiar la canción sincrónicamente dentro del toque del usuario (requerido en celulares)
+    musicRef.current?.activateOnUserGesture('unlocked');
     setStage('opening');
     setTimeout(() => {
       setStage('unlocked');
@@ -149,6 +152,7 @@ export default function App() {
   };
 
   const handleLock = () => {
+    musicRef.current?.activateOnUserGesture('locked');
     setStage('locked');
     setEnteredPin('');
     setTextPassword('');
@@ -185,6 +189,7 @@ export default function App() {
       <Snowfall enabled={config.mostrarNieve} />
 
       <MusicPlayer
+        ref={musicRef}
         activeScreen={stage === 'unlocked' ? 'unlocked' : 'locked'}
         musicConfig={config.musica}
       />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 
 let ytApiPromise = null;
 
@@ -28,7 +28,7 @@ function loadYouTubeIframeApi() {
   return ytApiPromise;
 }
 
-export function MusicPlayer({ activeScreen, musicConfig }) {
+export const MusicPlayer = forwardRef(function MusicPlayer({ activeScreen, musicConfig }, ref) {
   const isEnabled = musicConfig?.activa !== false;
   const track = activeScreen === 'unlocked' ? musicConfig?.carta : musicConfig?.inicio;
 
@@ -44,6 +44,7 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
   const trackRef = useRef(track);
   const pausedByUserRef = useRef(isPausedByUser);
   const interactedRef = useRef(hasInteracted);
+  const loadedVideoIdRef = useRef(null);
 
   useEffect(() => {
     trackRef.current = track;
@@ -59,42 +60,56 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
 
   const useLocalAudio = Boolean(track?.archivoLocal && track.archivoLocal.trim());
 
-  // Inicia o cambia la pista en YouTube IFrame Player
-  const playTrackInYouTube = useCallback((targetTrack) => {
+  // Reproduce en YouTube reutilizando el video ya cargado cuando coincide el ID
+  const playTrackInYouTube = useCallback((targetTrack, forceSeek = true) => {
     const player = ytPlayerRef.current;
     if (!player || !targetTrack?.youtubeId) return;
 
+    const start = Number(targetTrack.inicioSegundos ?? 0);
+    const end = targetTrack.finSegundos ? Number(targetTrack.finSegundos) : undefined;
+
     try {
       setYtError(false);
-      player.loadVideoById({
-        videoId: targetTrack.youtubeId,
-        startSeconds: targetTrack.inicioSegundos ?? 0,
-        endSeconds: targetTrack.finSegundos ?? undefined,
-      });
       player.unMute?.();
-      player.setVolume?.(85);
+      player.setVolume?.(90);
+
+      if (loadedVideoIdRef.current !== targetTrack.youtubeId) {
+        loadedVideoIdRef.current = targetTrack.youtubeId;
+        player.loadVideoById({
+          videoId: targetTrack.youtubeId,
+          startSeconds: start,
+          endSeconds: end,
+        });
+      } else if (forceSeek) {
+        const currentTime = player.getCurrentTime?.() ?? 0;
+        if (currentTime < start || (end && currentTime >= end)) {
+          player.seekTo?.(start, true);
+        }
+      }
+
       player.playVideo?.();
-      setIsPlaying(true);
     } catch {
       // Ignorar si aún está inicializando
     }
   }, []);
 
-  // Inicia o cambia la pista en <audio> local
+  // Reproduce en <audio> local si se configuró MP3
   const playTrackInAudio = useCallback(async (targetTrack) => {
     const el = audioRef.current;
     if (!el || !targetTrack?.archivoLocal) return;
 
-    const start = targetTrack.inicioSegundos ?? 0;
+    const start = Number(targetTrack.inicioSegundos ?? 0);
     if (el.getAttribute('data-src') !== targetTrack.archivoLocal) {
       el.src = targetTrack.archivoLocal;
       el.setAttribute('data-src', targetTrack.archivoLocal);
     }
 
     try {
-      el.currentTime = start;
+      if (el.currentTime < start) {
+        el.currentTime = start;
+      }
     } catch {
-      // Se ajustará al cargar metadata
+      // Se ajustará en loadedmetadata
     }
 
     try {
@@ -105,6 +120,32 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
     }
   }, []);
 
+  // Método imperativo para cambiar de canción DENTRO del mismo toque del usuario (clave en celulares)
+  useImperativeHandle(
+    ref,
+    () => ({
+      activateOnUserGesture(nextScreen) {
+        if (!isEnabled) return;
+        setHasInteracted(true);
+        const target =
+          nextScreen === 'unlocked'
+            ? musicConfig?.carta
+            : nextScreen === 'locked'
+              ? musicConfig?.inicio
+              : trackRef.current;
+
+        if (!target || pausedByUserRef.current) return;
+
+        if (target.archivoLocal && target.archivoLocal.trim()) {
+          playTrackInAudio(target);
+        } else {
+          playTrackInYouTube(target, true);
+        }
+      },
+    }),
+    [isEnabled, musicConfig, playTrackInAudio, playTrackInYouTube]
+  );
+
   // Inicializar YouTube API una sola vez
   useEffect(() => {
     if (!isEnabled || useLocalAudio || !track?.youtubeId) return;
@@ -113,33 +154,38 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
     loadYouTubeIframeApi().then((YT) => {
       if (!mounted || !YT || !ytContainerRef.current || ytPlayerRef.current) return;
 
+      const initialTrack = trackRef.current;
+      loadedVideoIdRef.current = initialTrack?.youtubeId || null;
+
       ytPlayerRef.current = new YT.Player(ytContainerRef.current, {
-        width: '200',
-        height: '200',
-        videoId: trackRef.current?.youtubeId,
+        width: '220',
+        height: '124',
+        videoId: initialTrack?.youtubeId,
         playerVars: {
-          autoplay: 1,
-          controls: 0,
+          autoplay: 0,
+          controls: 1,
           disablekb: 1,
           fs: 0,
           modestbranding: 1,
           playsinline: 1,
           rel: 0,
-          start: trackRef.current?.inicioSegundos ?? 0,
-          end: trackRef.current?.finSegundos ?? undefined,
+          origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+          start: initialTrack?.inicioSegundos ?? 0,
+          end: initialTrack?.finSegundos ?? undefined,
         },
         events: {
           onReady: (event) => {
             if (!mounted) return;
             setYtReady(true);
             const current = trackRef.current;
-            if (!pausedByUserRef.current && current) {
+            if (interactedRef.current && !pausedByUserRef.current && current) {
               try {
-                event.target.seekTo(current.inicioSegundos ?? 0, true);
-                event.target.setVolume(85);
-                event.target.playVideo();
+                event.target.unMute?.();
+                event.target.setVolume?.(90);
+                event.target.seekTo?.(current.inicioSegundos ?? 0, true);
+                event.target.playVideo?.();
               } catch {
-                // El navegador puede esperar un toque del usuario
+                // Ignorar
               }
             }
           },
@@ -149,11 +195,11 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
             const current = trackRef.current;
             if (state === YT.PlayerState.PLAYING) {
               setIsPlaying(true);
+              setIsPausedByUser(false);
               setYtError(false);
             } else if (state === YT.PlayerState.PAUSED) {
               setIsPlaying(false);
             } else if (state === YT.PlayerState.ENDED && current && !pausedByUserRef.current) {
-              // Bucle continuo al finalizar el tramo o el video
               try {
                 event.target.seekTo(current.inicioSegundos ?? 0, true);
                 event.target.playVideo();
@@ -176,7 +222,7 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
     };
   }, [isEnabled, useLocalAudio, track?.youtubeId]);
 
-  // Cambiar de canción cuando cambia de pantalla (inicio <-> carta) o de config
+  // Respaldo por si cambia de pantalla o configuración fuera del toque directo
   useEffect(() => {
     if (!isEnabled || !track) return;
 
@@ -198,8 +244,13 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
       audioRef.current.pause();
     }
 
-    if (ytReady && !isPausedByUser && hasInteracted) {
-      playTrackInYouTube(track);
+    if (
+      ytReady &&
+      !isPausedByUser &&
+      hasInteracted &&
+      loadedVideoIdRef.current !== track.youtubeId
+    ) {
+      playTrackInYouTube(track, true);
     }
   }, [
     activeScreen,
@@ -255,29 +306,20 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
     return () => window.clearInterval(intervalId);
   }, [isEnabled, isPausedByUser, useLocalAudio]);
 
-  // Capturar la primera interacción del usuario (tocar un número o hacer clic) para desbloquear el audio
+  // Desbloquear música en el primer toque en cualquier parte (sin duplicar si tocó el botón de música)
   useEffect(() => {
     if (!isEnabled || hasInteracted) return;
 
-    const unlockOnGesture = () => {
+    const unlockOnGesture = (e) => {
+      if (e.target?.closest?.('.music-pill') || e.target?.closest?.('.music-yt-box')) return;
       setHasInteracted(true);
       const current = trackRef.current;
       if (!current || pausedByUserRef.current) return;
 
       if (current.archivoLocal && current.archivoLocal.trim()) {
         playTrackInAudio(current);
-      } else if (ytPlayerRef.current) {
-        try {
-          ytPlayerRef.current.unMute?.();
-          ytPlayerRef.current.setVolume?.(85);
-          const state = ytPlayerRef.current.getPlayerState?.();
-          if (state !== 1) {
-            ytPlayerRef.current.seekTo?.(current.inicioSegundos ?? 0, true);
-            ytPlayerRef.current.playVideo?.();
-          }
-        } catch {
-          // Ignorar
-        }
+      } else {
+        playTrackInYouTube(current, true);
       }
     };
 
@@ -288,7 +330,7 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
       window.removeEventListener('pointerdown', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
     };
-  }, [isEnabled, hasInteracted, playTrackInAudio]);
+  }, [isEnabled, hasInteracted, playTrackInAudio, playTrackInYouTube]);
 
   const handleTogglePlay = () => {
     setHasInteracted(true);
@@ -305,7 +347,7 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
       if (useLocalAudio) {
         playTrackInAudio(track);
       } else {
-        playTrackInYouTube(track);
+        playTrackInYouTube(track, true);
       }
     }
   };
@@ -317,6 +359,7 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
       <audio
         ref={audioRef}
         preload="auto"
+        playsInline
         onLoadedMetadata={(e) => {
           const start = trackRef.current?.inicioSegundos ?? 0;
           if (e.currentTarget.currentTime < start) {
@@ -332,29 +375,39 @@ export function MusicPlayer({ activeScreen, musicConfig }) {
         }}
       />
 
-      <div className="yt-hidden-host" aria-hidden="true">
-        <div ref={ytContainerRef} />
-      </div>
+      <div className="music-dock">
+        <button
+          type="button"
+          className={`music-pill ${isPlaying ? 'is-playing' : ''}`}
+          onClick={handleTogglePlay}
+          title={isPlaying ? 'Pausar música' : 'Reproducir música'}
+        >
+          <span className="music-pill-icon" aria-hidden="true">
+            {isPlaying ? '🎵' : '▶️'}
+          </span>
+          <span className="music-pill-text">
+            {ytError
+              ? 'YouTube bloqueado (usa MP3 o abre en navegador)'
+              : isPlaying
+                ? `${track.titulo} · Sonando`
+                : isPausedByUser
+                  ? `${track.titulo} · Pausada`
+                  : `Activar: ${track.titulo}`}
+          </span>
+        </button>
 
-      <button
-        type="button"
-        className={`music-pill ${isPlaying ? 'is-playing' : ''}`}
-        onClick={handleTogglePlay}
-        title={isPlaying ? 'Pausar música' : 'Reproducir música'}
-      >
-        <span className="music-pill-icon" aria-hidden="true">
-          {isPlaying ? '🎵' : '🔇'}
-        </span>
-        <span className="music-pill-text">
-          {ytError
-            ? 'Audio bloqueado por YouTube (usa MP3 o desactiva bloqueador)'
-            : isPlaying
-              ? `${track.titulo} · Sonando`
-              : isPausedByUser
-                ? `${track.titulo} · Pausada`
-                : `Tocar para activar música`}
-        </span>
-      </button>
+        {/* Visor real visible (>= 200px y opacity: 1) para que iOS/Android permitan audio de YouTube */}
+        {!useLocalAudio ? (
+          <div className={`music-yt-card ${isPlaying ? 'is-minimized-visual' : ''}`}>
+            <div className="music-yt-box">
+              <div ref={ytContainerRef} />
+            </div>
+            {!isPlaying && !ytError ? (
+              <span className="music-yt-tip">Si no suena en celular, toca ▶ en el video</span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </>
   );
-}
+});

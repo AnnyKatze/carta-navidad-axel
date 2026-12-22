@@ -31,10 +31,12 @@ body {
   position: relative;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.9rem;
   overflow-x: hidden;
-  padding: 0.75rem 0.75rem 3.5rem;
+  padding: 0.85rem 0.75rem 2rem;
 }
 
 /* Fondo envolvente para escritorio alrededor del lienzo de inicio */
@@ -555,25 +557,60 @@ body {
 }
 
 /* =========================================================
-   REPRODUCTOR DE MÚSICA FLOTANTE Y YOUTUBE OCULTO
+   REPRODUCTOR DE MÚSICA COMPATIBLE CON MÓVIL Y ESCRITORIO
    ========================================================= */
-.yt-hidden-host {
-  position: fixed;
-  width: 200px;
-  height: 200px;
-  bottom: 0;
-  left: 0;
-  opacity: 0.001;
-  pointer-events: none;
-  z-index: -1;
-  overflow: hidden;
-}
-
-.music-pill {
+.music-dock {
   position: fixed;
   left: 14px;
   bottom: 14px;
   z-index: 25;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.music-yt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(24, 11, 40, 0.9);
+  border: 1px solid rgba(224, 179, 255, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.music-yt-card.is-minimized-visual {
+  padding: 4px;
+  opacity: 0.92;
+}
+
+.music-yt-box {
+  width: 220px;
+  height: 124px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #120720;
+}
+
+.music-yt-box iframe {
+  display: block;
+  width: 220px;
+  height: 124px;
+  border: 0;
+}
+
+.music-yt-tip {
+  font-size: 0.68rem;
+  color: rgba(243, 228, 255, 0.85);
+  text-align: center;
+  max-width: 220px;
+}
+
+.music-pill {
   max-width: calc(100vw - 28px);
   display: inline-flex;
   align-items: center;
@@ -581,7 +618,7 @@ body {
   padding: 0.55rem 0.95rem;
   border-radius: 999px;
   border: 1px solid rgba(224, 179, 255, 0.5);
-  background: rgba(30, 15, 48, 0.88);
+  background: rgba(30, 15, 48, 0.92);
   color: #f3e4ff;
   font-family: var(--font-sans);
   font-size: 0.78rem;
@@ -598,7 +635,7 @@ body {
 }
 
 .music-pill.is-playing {
-  border-color: rgba(182, 224, 255, 0.65);
+  border-color: rgba(182, 224, 255, 0.72);
 }
 
 .music-pill-text {
@@ -815,20 +852,27 @@ body {
   color: rgba(247, 239, 255, 0.78);
 }
 
+@media (max-width: 960px) {
+  .music-dock {
+    position: static;
+    order: 2;
+    align-items: center;
+    margin-top: 0.25rem;
+  }
+}
+
 @media (max-width: 640px) {
   .page-shell {
-    padding: 0.6rem 0.45rem 6rem;
+    padding: 0.6rem 0.45rem 2.2rem;
   }
 
   .lock-bg-img {
     max-width: 96vw;
-    max-height: calc(100dvh - 125px);
+    max-height: calc(100dvh - 210px);
   }
 
   .music-pill {
-    left: 10px;
-    bottom: 52px;
-    max-width: calc(100vw - 20px);
+    max-width: 92vw;
     font-size: 0.74rem;
   }
 
